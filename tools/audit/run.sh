@@ -16,7 +16,7 @@ if [ -d tools/audit/facts ]; then allowed="--allowed $CORPORA/allowed.txt"; fi
 # the matches that were reviewed one by one (tools/audit/known.txt): only the same run at the same place is not counted
 known=""
 if [ -f tools/audit/known.txt ]; then known="--known tools/audit/known.txt"; fi
-paths=$(for d in src app tests tools demo; do if [ -d "$d" ]; then printf "%s " "$d"; fi; done)
+paths=.
 rc=0
 audit() {
     r=0

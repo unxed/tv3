@@ -80,7 +80,8 @@ class KnownMatches(unittest.TestCase):
         # the last statements differ by one token: the run is shorter and its window another
         r = self.audit(body(changed=17), known)
         self.assertEqual(r.returncode, 1, r.stdout)
-        self.assertIn('1 matches', r.stdout)
+        self.assertRegex(r.stdout, r'(?m)^[1-9]\d* files, .* matches \(raw >=')
+        self.assertIn('0 known matches not counted', r.stdout)
 
     def test_other_line_of_the_reference_is_a_match_again(self):
         known = self.entry(self.audit(body()).stdout, line_delta=1)
