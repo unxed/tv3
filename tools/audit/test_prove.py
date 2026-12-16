@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import os
 import unittest
 
@@ -10,6 +11,11 @@ SPEC.loader.exec_module(prove)
 
 
 class ProveTests(unittest.TestCase):
+    def test_window_hash_matches_audit_window_serialization(self):
+        tokens = ('left', ':=', 'right')
+        expected = hashlib.sha256(repr(tokens).encode()).hexdigest()
+        self.assertEqual(expected, prove.window_hash(tokens))
+
     def test_source_proof_requires_every_identifier_and_literal(self):
         ids, literals = prove.cpp_terms('int row = 42; const char *name = "ok";')
         self.assertEqual('source', prove.verify(['row', '=', '42', ';', 'name', ':=', "'ok'"], ids, literals))
