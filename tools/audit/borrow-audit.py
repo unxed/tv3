@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Finds code of the reference corpora in the sources of this repository.
 
-usage: borrow-audit.py --ref LIST [--allowed LIST] [--report FILE] [--max] PATH...
+usage: borrow-audit.py --ref LIST [--allowed LIST] [--report FILE] [--known-tokens] [--max] PATH...
        borrow-audit.py --ref LIST [--allowed LIST] --git-range A..B    (every Pascal file that each commit of the
                                                                        range adds or changes, as that commit has it)
 
@@ -373,6 +373,8 @@ def main():
     ap.add_argument('--allowed')
     ap.add_argument('--report')
     ap.add_argument('--known')
+    ap.add_argument('--known-tokens', action='store_true',
+                    help='include exact token arrays for recognized matches (requires --known)')
     ap.add_argument('--max', action='store_true')
     ap.add_argument('--raw-k', type=int, default=RAW_K)
     ap.add_argument('--ren-k', type=int, default=REN_K)
@@ -386,6 +388,8 @@ def main():
     refs = [l.strip() for l in open(a.ref, encoding='utf-8') if l.strip()]
     allowed = [l.strip() for l in open(a.allowed, encoding='utf-8') if l.strip()] if a.allowed else []
     known = load_known(a.known) if a.known else {}
+    if a.known_tokens and not a.known:
+        ap.error('--known-tokens requires --known')
     refroot = os.path.dirname(os.path.abspath(a.ref))
     import hashlib, pickle
     key = hashlib.sha1(repr((open(__file__, 'rb').read(), a.raw_k, a.ren_k, a.lit_k,
@@ -477,6 +481,10 @@ def main():
                     w = window(seq, s, e)
                     if (name, e - s, w, os.path.relpath(hit[0], refroot), hit[1]) in known:
                         seen.append('known ' + line)
+                        if a.known_tokens:
+                            import json
+                            tokens = [token for token, _ in seq[s:e]]
+                            seen.append('    tokens ' + json.dumps(tokens, ensure_ascii=True))
                     else:
                         found.append(line + '\n    window ' + w)
         if a.max:

@@ -44,7 +44,7 @@ class KnownMatches(unittest.TestCase):
     def tearDown(self):
         self.dir.cleanup()
 
-    def audit(self, source, known=None):
+    def audit(self, source, known=None, known_tokens=False):
         with open(self.src, 'w') as fh:
             fh.write(source)
         cmd = [sys.executable, AUDIT, '--ref', self.list, '--cache', '']
@@ -52,6 +52,8 @@ class KnownMatches(unittest.TestCase):
             with open(self.known, 'w') as fh:
                 fh.write(known)
             cmd += ['--known', self.known]
+        if known_tokens:
+            cmd += ['--known-tokens']
         env = dict(os.environ, PYTHONHASHSEED='0')
         return subprocess.run(cmd + [os.path.join(self.dir.name, 'src')], capture_output=True, text=True, env=env)
 
@@ -74,6 +76,17 @@ class KnownMatches(unittest.TestCase):
         self.assertIn('0 matches', r.stdout)
         self.assertIn('1 known matches not counted', r.stdout)
         self.assertRegex(r.stdout, r'(?m)^known raw ')
+
+    def test_known_tokens_emits_exact_window(self):
+        known = self.entry(self.audit(body()).stdout)
+        r = self.audit(body(), known, known_tokens=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertRegex(r.stdout, r'(?m)^    tokens \[.*\]$')
+
+    def test_known_tokens_requires_known_file(self):
+        r = self.audit(body(), known_tokens=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('--known-tokens requires --known', r.stderr)
 
     def test_one_token_changed_is_a_match_again(self):
         known = self.entry(self.audit(body()).stdout)
