@@ -36,6 +36,12 @@ class ProveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prove.verify(['forged_name', '9'], ids, literals)
 
+    def test_allowed_source_must_be_cpp(self):
+        allowed = ['/tmp/allowed/source.cpp', '/tmp/allowed/API-NAMES.md']
+        self.assertTrue(prove.is_allowed_cpp_source('/tmp/allowed/source.cpp', allowed))
+        self.assertFalse(prove.is_allowed_cpp_source('/tmp/allowed/API-NAMES.md', allowed))
+        self.assertFalse(prove.is_allowed_cpp_source('/tmp/elsewhere/source.cpp', allowed))
+
 
 if __name__ == '__main__':
     unittest.main()

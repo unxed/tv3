@@ -62,6 +62,12 @@ def api_names(text):
     return names
 
 
+def is_allowed_cpp_source(path, allowed_paths):
+    """Reject documents and files outside the generated C++ source allowlist."""
+    return (path.lower().endswith(audit.CPP)
+            and os.path.realpath(path) in {os.path.realpath(p) for p in allowed_paths})
+
+
 def verify(tokens, source_ids=(), source_literals=(), api=()):
     """Raise ValueError unless a source or API proof covers the whole window."""
     identifiers, literals = pascal_terms(tokens)
@@ -89,9 +95,9 @@ def main():
             if not args.allowed_list:
                 raise ValueError('--source requires --allowed-list')
             with open(args.allowed_list, encoding='utf-8') as allow_file:
-                allowed = {os.path.realpath(line.strip()) for line in allow_file if line.strip()}
-            if os.path.realpath(args.source) not in allowed:
-                raise ValueError('--source is not in the generated allowed-source list')
+                allowed = [line.strip() for line in allow_file if line.strip()]
+            if not is_allowed_cpp_source(args.source, allowed):
+                raise ValueError('--source must be a generated-allowlist C++ source file')
             start, end = (1, None) if not args.lines else tuple(map(int, args.lines.split('-', 1)))
             with open(args.source, encoding='latin-1') as source:
                 ids, literals = cpp_terms(source.read(), start, end)
