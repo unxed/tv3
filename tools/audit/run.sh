@@ -15,7 +15,14 @@ allowed=""
 if [ -d tools/audit/facts ]; then allowed="--allowed $CORPORA/allowed.txt"; fi
 # the matches that were reviewed one by one (tools/audit/known.txt): only the same run at the same place is not counted
 known=""
-if [ -f tools/audit/known.txt ]; then known="--known tools/audit/known.txt"; fi
+if [ -f tools/audit/known.txt ]; then
+    python3 tools/audit/prove.py --validate-known \
+        --known tools/audit/known.txt \
+        --proofs tools/audit/known-proofs.json \
+        --allowed-list "$CORPORA/allowed.txt" \
+        --api docs/API-NAMES.md
+    known="--known tools/audit/known.txt"
+fi
 paths=$(for d in src app tests tools demo; do if [ -d "$d" ]; then printf "%s " "$d"; fi; done)
 rc=0
 audit() {
